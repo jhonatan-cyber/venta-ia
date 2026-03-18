@@ -21,17 +21,18 @@ export const authConfig: AuthConfig = {
       if (token.sub) {
         const user = await prisma.user.findUnique({
           where: { id: token.sub },
-          select: { role: true },
+          select: { systemRole: true, rol: true },
         })
         if (user) {
-          session.user.role = user.role
+          session.user.systemRole = user.systemRole
+          session.user.rol = user.rol?.nombre
         }
       }
       return session
     },
     async jwt({ token, user }: any) {
       if (user) {
-        token.role = user.role
+        token.systemRole = user.systemRole
       }
       return token
     },

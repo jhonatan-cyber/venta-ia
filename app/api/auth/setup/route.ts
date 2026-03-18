@@ -21,30 +21,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Setup already completed' }, { status: 403 });
     }
 
-    const { email, password, name } = await req.json();
+    const { ci, nombre, apellido, email } = await req.json();
 
-    if (!email || !password) {
-      return NextResponse.json({ error: 'Missing credentials' }, { status: 400 });
+    if (!ci || !nombre || !apellido) {
+      return NextResponse.json({ error: 'Faltan datos requeridos: CI, nombre y apellido' }, { status: 400 });
     }
 
-    // 1. Ensure ADMIN Role and generic roles exist
-    let adminRol = await prisma.rol.findUnique({ where: { nombre: 'ADMINISTRADOR' } });
+    const password = ci;
+
+    // 1. Ensure ADMIN Role exists
+    let adminRol = await prisma.rol.findUnique({ where: { nombre: 'Administrador' } });
     if (!adminRol) {
       adminRol = await prisma.rol.create({
         data: {
-          nombre: 'ADMINISTRADOR',
+          nombre: 'Administrador',
           descripcion: 'Acceso total al sistema',
-          estado: 'ACTIVO',
+          estado: 'Activo',
         }
-      });
-      
-      // Create other base roles while we are at it
-      await prisma.rol.createMany({
-        data: [
-          { nombre: 'VENDEDOR', descripcion: 'Ventas y reportes básicos', estado: 'ACTIVO' },
-          { nombre: 'ALMACEN', descripcion: 'Gestión de inventario', estado: 'ACTIVO' },
-        ],
-        skipDuplicates: true,
       });
     }
 
@@ -54,8 +47,9 @@ export async function POST(req: Request) {
     // 3. Create Admin User
     const user = await prisma.user.create({
       data: {
-        email,
-        name: name || 'Administrador',
+        ci,
+        email: email || `${ci}@sistema.local`,
+        name: `${nombre} ${apellido}`,
         password: hashedPassword,
         systemRole: 'ADMIN',
         rolId: adminRol.id, // Associate with the newly created database Rol

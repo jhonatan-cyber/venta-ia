@@ -13,6 +13,7 @@ datasource db {
 
 model User {
   id            String     @id @default(cuid())
+  ci            String?    @unique
   name          String?
   email         String     @unique
   emailVerified DateTime?
@@ -70,7 +71,7 @@ model Rol {
   id          String    @id @default(cuid())
   nombre      String    @unique
   descripcion String?
-  estado      EstadoRol @default(ACTIVO)
+  estado      EstadoRol @default(Activo)
   users       User[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -232,8 +233,8 @@ enum SystemRole {
 }
 
 enum EstadoRol {
-  ACTIVO
-  INACTIVO
+  Activo
+  Inactivo
 }
 
 enum PurchaseStatus {
