@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// AUTH / USERS
+// ─────────────────────────────────────────────
+
+model User {
+  id            String     @id @default(cuid())
+  name          String?
+  email         String     @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  rolId         String?
+  rol           Rol?       @relation(fields: [rolId], references: [id])
+  systemRole    SystemRole @default(USER)
+  accounts      Account[]
+  sessions      Session[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  id         String   @id @default(cuid())
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ─────────────────────────────────────────────
+// ROLES
+// ─────────────────────────────────────────────
+
+model Rol {
+  id          String    @id @default(cuid())
+  nombre      String    @unique
+  descripcion String?
+  estado      EstadoRol @default(ACTIVO)
+  users       User[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// ─────────────────────────────────────────────
+// PROVEEDORES / CLIENTES
+// ─────────────────────────────────────────────
+
+model Supplier {
+  id          String          @id @default(cuid())
+  name        String
+  email       String?
+  phone       String?
+  address     String?
+  contactName String?
+  taxId       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  purchases   PurchaseOrder[]
+  Product     Product[]
+}
+
+model Customer {
+  id        String      @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  taxId     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  sales     SaleOrder[]
+}
+
+// ─────────────────────────────────────────────
+// PRODUCTOS
+// ─────────────────────────────────────────────
+
+model Product {
+  id             String              @id @default(cuid())
+  name           String
+  description    String?
+  sku            String              @unique
+  barcode        String              @unique
+  qrCode         String              @unique
+  cost           Decimal             @db.Decimal(10, 2)
+  price          Decimal             @db.Decimal(10, 2)
+  stock          Int                 @default(0)
+  minStock       Int                 @default(5)
+  imageUrl       String?
+  category       String?
+  supplierId     String?
+  supplier       Supplier?           @relation(fields: [supplierId], references: [id])
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  stockMovements StockMovement[]
+  purchaseItems  PurchaseOrderItem[]
+  saleItems      SaleOrderItem[]
+}
+
+// ─────────────────────────────────────────────
+// COMPRAS
+// ─────────────────────────────────────────────
+
+model PurchaseOrder {
+  id          String              @id @default(cuid())
+  supplierId  String
+  supplier    Supplier            @relation(fields: [supplierId], references: [id])
+  status      PurchaseStatus      @default(PENDING)
+  totalAmount Decimal             @db.Decimal(10, 2)
+  notes       String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  items       PurchaseOrderItem[]
+}
+
+model PurchaseOrderItem {
+  id         String        @id @default(cuid())
+  purchaseId String
+  productId  String
+  purchase   PurchaseOrder @relation(fields: [purchaseId], references: [id])
+  product    Product       @relation(fields: [productId], references: [id])
+  quantity   Int
+  unitCost   Decimal       @db.Decimal(10, 2)
+  subtotal   Decimal       @db.Decimal(10, 2)
+  createdAt  DateTime      @default(now())
+}
+
+// ─────────────────────────────────────────────
+// VENTAS
+// ─────────────────────────────────────────────
+
+model SaleOrder {
+  id          String          @id @default(cuid())
+  customerId  String?
+  customer    Customer?       @relation(fields: [customerId], references: [id])
+  status      SaleStatus      @default(COMPLETED)
+  totalAmount Decimal         @db.Decimal(10, 2)
+  paidAmount  Decimal         @default(0) @db.Decimal(10, 2)
+  change      Decimal         @default(0) @db.Decimal(10, 2)
+  notes       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  items       SaleOrderItem[]
+}
+
+model SaleOrderItem {
+  id        String    @id @default(cuid())
+  saleId    String
+  productId String
+  sale      SaleOrder @relation(fields: [saleId], references: [id])
+  product   Product   @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal   @db.Decimal(10, 2)
+  subtotal  Decimal   @db.Decimal(10, 2)
+  createdAt DateTime  @default(now())
+}
+
+// ─────────────────────────────────────────────
+// INVENTARIO
+// ─────────────────────────────────────────────
+
+model StockMovement {
+  id            String             @id @default(cuid())
+  productId     String
+  product       Product            @relation(fields: [productId], references: [id])
+  quantity      Int                // Positivo: entrada, negativo: salida
+  type          MovementType
+  referenceId   String?
+  referenceType MovementReference?
+  notes         String?
+  createdAt     DateTime           @default(now())
+}
+
+// ─────────────────────────────────────────────
+// IA
+// ─────────────────────────────────────────────
+
+model AiScanLog {
+  id            String       @id @default(cuid())
+  imageUrl      String
+  extractedJson Json
+  status        AiScanStatus @default(PENDING)
+  validatedData Json?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum SystemRole {
+  ADMIN
+  VENDEDOR
+  ALMACEN
+  USER
+}
+
+enum EstadoRol {
+  ACTIVO
+  INACTIVO
+}
+
+enum PurchaseStatus {
+  PENDING
+  RECEIVED
+  CANCELLED
+}
+
+enum SaleStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum MovementReference {
+  PURCHASE_ORDER
+  SALE_ORDER
+  MANUAL_ADJUSTMENT
+}
+
+enum AiScanStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}

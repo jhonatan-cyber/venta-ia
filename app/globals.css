@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 98%; /* slate-50 */
+    --foreground: 222 47% 11%; /* slate-950 */
+  }
+
+  .dark {
+    --background: 0 0% 0%; /* Pure Black */
+    --foreground: 210 40% 98%; /* slate-50 */
+  }
+}
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+.dark {
+  --background: #000000;
+  --foreground: #f8fafc;
+}
+
+
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: var(--font-inter), ui-sans-serif, system-ui;
+    color: var(--foreground);
+    background: var(--background);
+    @apply antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-outfit), sans-serif;
+  }
+}
+
+/* Custom Utilities for Login effects */
+@layer utilities {
+  .bg-grid-white {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' fill='none' stroke='rgb(255 255 255 / 0.04)'%3E%3Cpath d='M0 .5H31.5V32'/%3E%3C/svg%3E");
+  }
+  .animation-delay-2000 {
+    animation-delay: 2s;
+  }
+  .animation-delay-4000 {
+    animation-delay: 4s;
+  }
+}

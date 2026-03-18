@@ -1,0 +1,24 @@
+import { z } from 'zod';
+
+export const TicketItemSchema = z.object({
+  description: z.string(),
+  quantity: z.number().int().positive('La cantidad debe ser un entero positivo'),
+  unitPrice: z.number().nonnegative(),
+});
+
+export const TicketSchema = z.object({
+  vendor: z.string().optional(),
+  date: z.string().optional(),
+  items: z.array(TicketItemSchema),
+  totalAmount: z.number().nonnegative().optional(),
+});
+
+export type TicketItem = z.infer<typeof TicketItemSchema>;
+export type Ticket = z.infer<typeof TicketSchema>;
+
+export const AIScanResponseSchema = z.object({
+  rawText: z.string(),
+  ticket: TicketSchema,
+});
+
+export type AIScanResponse = z.infer<typeof AIScanResponseSchema>;
